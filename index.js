@@ -306,45 +306,85 @@ function StatGroup({ title, stats, entry }) {
 }
 
 // ─── Prediction Card ───────────────────────────────────────────────
-function PredictionCard({ entry, onEdit, onDelete }) {
+function PredictionCard({ name, alEntry, nlEntry, onEdit, onDelete }) {
   const [open, setOpen] = useState(false);
-  const isAL = entry.league === 'AL';
-  const date = new Date(entry.created_at).toLocaleDateString('en-US', {
+  const [activeLeague, setActiveLeague] = useState(alEntry ? 'AL' : 'NL');
+  const entry = activeLeague === 'AL' ? alEntry : nlEntry;
+  const date = new Date((alEntry || nlEntry).created_at).toLocaleDateString('en-US', {
     month: 'short', day: 'numeric', year: 'numeric'
   });
 
+  const LeagueEntryContent = ({ e }) => e ? (
+    <>
+      <StatGroup title="⚾ Batting" stats={BATTING_STATS} entry={e}/>
+      <StatGroup title="🎳 Pitching" stats={PITCHING_STATS} entry={e}/>
+      <StatGroup title="🏆 Awards" stats={AWARDS} entry={e}/>
+      {(e.team_record_leader || e.team_record_wins) && (
+        <div style={{marginBottom: e.notes ? 14 : 0}}>
+          <div className="form-section-title" style={{marginBottom:8}}>📋 Team Record</div>
+          <div style={{display:'flex', gap:10, flexWrap:'wrap'}}>
+            {e.team_record_leader && (
+              <div className="stat-item" style={{flex:1, minWidth:120}}>
+                <div className="stat-label">🏟️ Best Record Team</div>
+                <div className="stat-value">{e.team_record_leader}</div>
+              </div>
+            )}
+            {e.team_record_wins && (
+              <div className="stat-item" style={{flex:'0 0 auto'}}>
+                <div className="stat-label">📈 Predicted Wins</div>
+                <div className="stat-value">{e.team_record_wins}</div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+      {e.notes && (
+        <div style={{marginTop:12, padding:'10px 14px', background:'rgba(255,255,255,0.03)',
+          border:'1px solid rgba(255,255,255,0.08)', borderRadius:8}}>
+          <div className="stat-label" style={{marginBottom:4}}>💬 Notes</div>
+          <div style={{fontSize:'0.85rem', color:'rgba(255,255,255,0.65)', lineHeight:1.5}}>{e.notes}</div>
+        </div>
+      )}
+    </>
+  ) : (
+    <div style={{textAlign:'center', padding:'28px 0', color:'rgba(255,255,255,0.25)',
+      fontFamily:'Barlow Condensed', letterSpacing:'0.12em', fontSize:'0.82rem'}}>
+      No {activeLeague} picks submitted
+    </div>
+  );
+
   return (
-    <div className={`prediction-card ${isAL ? 'al-card' : 'nl-card'} mb-3`}>
+    <div className="prediction-card mb-3" style={{'--card-top':'linear-gradient(90deg,#002D72,#4FC3F7,#D50032)'}}>
       <div className="p-4 cursor-pointer select-none"
         onClick={() => setOpen(o => !o)}
         style={{display:'flex',alignItems:'center',justifyContent:'space-between'}}>
         <div style={{display:'flex',alignItems:'center',gap:'14px'}}>
           <div style={{
             width:42, height:42, borderRadius:'50%',
-            background: isAL ? 'linear-gradient(135deg,#002D72,#4FC3F7)' : 'linear-gradient(135deg,#D50032,#FF8C00)',
+            background:'linear-gradient(135deg,#002D72 0%,#4FC3F7 50%,#D50032 100%)',
             display:'flex', alignItems:'center', justifyContent:'center',
-            fontFamily:'Oswald', fontWeight:700, fontSize:'0.9rem', flexShrink:0,
-            boxShadow: isAL ? '0 0 12px rgba(79,195,247,0.3)' : '0 0 12px rgba(213,0,50,0.4)',
-          }}>{entry.league}</div>
+            fontSize:'1.2rem', flexShrink:0,
+            boxShadow:'0 0 14px rgba(79,195,247,0.25)',
+          }}>⚾</div>
           <div>
-            <div style={{fontFamily:'Oswald', fontSize:'1.1rem', fontWeight:600}}>
-              {entry.predictor_name}
-            </div>
+            <div style={{fontFamily:'Oswald', fontSize:'1.1rem', fontWeight:600}}>{name}</div>
             <div style={{display:'flex',alignItems:'center',gap:'8px',marginTop:2}}>
-              <span className={`league-badge-${entry.league.toLowerCase()}`} style={{
-                fontSize:'0.6rem', padding:'2px 8px', borderRadius:'20px',
-                fontFamily:'Barlow Condensed', fontWeight:700, letterSpacing:'0.12em', textTransform:'uppercase',
-              }}>{isAL ? 'American League' : 'National League'}</span>
+              {alEntry && <span className="league-badge-al" style={{fontSize:'0.6rem', padding:'2px 8px',
+                borderRadius:'20px', fontFamily:'Barlow Condensed', fontWeight:700,
+                letterSpacing:'0.12em', textTransform:'uppercase'}}>AL</span>}
+              {nlEntry && <span className="league-badge-nl" style={{fontSize:'0.6rem', padding:'2px 8px',
+                borderRadius:'20px', fontFamily:'Barlow Condensed', fontWeight:700,
+                letterSpacing:'0.12em', textTransform:'uppercase'}}>NL</span>}
               <span style={{fontSize:'0.65rem', color:'rgba(255,255,255,0.35)'}}>{date}</span>
             </div>
           </div>
         </div>
         <div style={{display:'flex', alignItems:'center', gap:'8px'}}>
           <button className="btn-secondary" style={{padding:'5px 14px', fontSize:'0.72rem'}}
-            onClick={e => { e.stopPropagation(); onEdit(entry); }}>✏ Edit</button>
+            onClick={e => { e.stopPropagation(); onEdit(alEntry || nlEntry); }}>✏ Edit</button>
           <button className="btn-ghost"
             style={{padding:'5px 10px', fontSize:'0.72rem', color:'rgba(255,80,80,0.7)'}}
-            onClick={e => { e.stopPropagation(); onDelete(entry.id); }}>✕</button>
+            onClick={e => { e.stopPropagation(); onDelete(alEntry?.id, nlEntry?.id); }}>✕</button>
           <svg className={`expand-arrow ${open ? 'open' : ''}`} width="18" height="18"
             viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth="2">
             <polyline points="6 9 12 15 18 9"/>
@@ -354,40 +394,27 @@ function PredictionCard({ entry, onEdit, onDelete }) {
 
       <div className={`card-content ${open ? 'open' : ''}`}>
         <div style={{padding:'0 16px 16px'}}>
-          <div className="mlb-divider" style={{marginBottom:14}}/>
-          <StatGroup title="⚾ Batting" stats={BATTING_STATS} entry={entry}/>
-          <StatGroup title="🎳 Pitching" stats={PITCHING_STATS} entry={entry}/>
-          <StatGroup title="🏆 Awards" stats={AWARDS} entry={entry}/>
-
-          {(entry.team_record_leader || entry.team_record_wins) && (
-            <div style={{marginBottom: entry.notes ? 14 : 0}}>
-              <div className="form-section-title" style={{marginBottom:8}}>📋 Team Record</div>
-              <div style={{display:'flex', gap:10, flexWrap:'wrap'}}>
-                {entry.team_record_leader && (
-                  <div className="stat-item" style={{flex:1, minWidth:120}}>
-                    <div className="stat-label">🏟️ Best Record Team</div>
-                    <div className="stat-value">{entry.team_record_leader}</div>
-                  </div>
-                )}
-                {entry.team_record_wins && (
-                  <div className="stat-item" style={{flex:'0 0 auto'}}>
-                    <div className="stat-label">📈 Predicted Wins</div>
-                    <div className="stat-value">{entry.team_record_wins}</div>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {entry.notes && (
-            <div style={{marginTop:12, padding:'10px 14px', background:'rgba(255,255,255,0.03)',
-              border:'1px solid rgba(255,255,255,0.08)', borderRadius:8}}>
-              <div className="stat-label" style={{marginBottom:4}}>💬 Notes</div>
-              <div style={{fontSize:'0.85rem', color:'rgba(255,255,255,0.65)', lineHeight:1.5}}>
-                {entry.notes}
-              </div>
-            </div>
-          )}
+          <div className="mlb-divider" style={{marginBottom:12}}/>
+          {/* AL / NL tab switcher */}
+          <div style={{display:'flex', gap:8, marginBottom:16}}>
+            {[{id:'AL', color:'#4FC3F7', e:alEntry}, {id:'NL', color:'#FF4757', e:nlEntry}].map(({id, color, e}) => (
+              <button key={id}
+                onClick={ev => { ev.stopPropagation(); setActiveLeague(id); }}
+                style={{
+                  padding:'7px 20px', borderRadius:8, fontFamily:'Oswald', fontWeight:600,
+                  letterSpacing:'0.1em', fontSize:'0.82rem', cursor:'pointer', transition:'all 0.2s',
+                  background: activeLeague === id
+                    ? `linear-gradient(135deg,rgba(${id==='AL'?'0,45,114':'213,0,50'},0.45),transparent)`
+                    : 'transparent',
+                  border: activeLeague === id ? `2px solid ${color}` : '1px solid rgba(255,255,255,0.1)',
+                  color: activeLeague === id ? color : 'rgba(255,255,255,0.35)',
+                  opacity: e ? 1 : 0.4,
+                }}>
+                {id === 'AL' ? '🔵 American League' : '🔴 National League'}
+              </button>
+            ))}
+          </div>
+          <LeagueEntryContent e={entry}/>
         </div>
       </div>
     </div>
@@ -660,7 +687,6 @@ function SetupBanner() {
 // ─── Main App ──────────────────────────────────────────────────────
 function App() {
   const [entries, setEntries] = useState([]);
-  const [league, setLeague] = useState('ALL');
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editEntry, setEditEntry] = useState(null);
@@ -756,12 +782,27 @@ function App() {
 
   useEffect(() => { loadEntries(); }, [loadEntries]);
 
-  const filtered = entries.filter(e => {
-    const matchLeague = league === 'ALL' || e.league === league;
-    const matchSearch = !search || Object.values(e).some(v =>
-      typeof v === 'string' && v.toLowerCase().includes(search.toLowerCase())
+  // Group entries by predictor, one card per person
+  const grouped = (() => {
+    const seen = new Set();
+    return entries.reduce((acc, e) => {
+      if (!seen.has(e.predictor_name)) {
+        seen.add(e.predictor_name);
+        acc.push({
+          name: e.predictor_name,
+          alEntry: entries.find(x => x.predictor_name === e.predictor_name && x.league === 'AL'),
+          nlEntry: entries.find(x => x.predictor_name === e.predictor_name && x.league === 'NL'),
+        });
+      }
+      return acc;
+    }, []);
+  })();
+
+  const filtered = grouped.filter(g => {
+    if (!search) return true;
+    return [g.alEntry, g.nlEntry].filter(Boolean).some(e =>
+      Object.values(e).some(v => typeof v === 'string' && v.toLowerCase().includes(search.toLowerCase()))
     );
-    return matchLeague && matchSearch;
   });
 
   const alCount = entries.filter(e => e.league === 'AL').length;
@@ -842,16 +883,19 @@ function App() {
     showToast('Picks updated! ✓', 'success');
   };
 
-  const handleDelete = async (id) => {
+  const handleDelete = async (alId, nlId) => {
     if (!confirm('Remove this prediction?')) return;
+    const ids = [alId, nlId].filter(Boolean);
     if (isDemo) {
-      setEntries(prev => prev.filter(e => e.id !== id));
+      setEntries(prev => prev.filter(e => !ids.includes(e.id)));
       showToast('Prediction removed', 'success');
       return;
     }
-    const { error } = await supabase.from('mlb_predictions').delete().eq('id', id);
-    if (error) { showToast(error.message, 'error'); return; }
-    setEntries(prev => prev.filter(e => e.id !== id));
+    for (const id of ids) {
+      const { error } = await supabase.from('mlb_predictions').delete().eq('id', id);
+      if (error) { showToast(error.message, 'error'); return; }
+    }
+    setEntries(prev => prev.filter(e => !ids.includes(e.id)));
     showToast('Prediction removed', 'success');
   };
 
@@ -879,28 +923,9 @@ function App() {
       </header>
 
       <main style={{maxWidth:900, margin:'0 auto', padding:'24px 20px'}}>
-        <div style={{display:'flex', gap:12, marginBottom:20, flexWrap:'wrap', alignItems:'center'}}>
-          <div style={{display:'flex', gap:6}}>
-            {[{id:'ALL',label:'All Leagues'},{id:'AL',label:'American League'},{id:'NL',label:'National League'}]
-              .map(l => (
-              <button key={l.id}
-                className={`league-tab ${l.id.toLowerCase()} ${league === l.id ? 'active' : ''}`}
-                style={{
-                  padding:'8px 14px', fontSize:'0.75rem', fontWeight:600, borderRadius:8,
-                  border: league === l.id
-                    ? `2px solid ${l.id==='AL'?'#4FC3F7':l.id==='NL'?'#FF4757':'rgba(255,255,255,0.4)'}`
-                    : '1px solid rgba(255,255,255,0.1)',
-                  background: league === l.id ? 'rgba(255,255,255,0.05)' : 'transparent',
-                  color: league === l.id
-                    ? (l.id==='AL'?'#4FC3F7':l.id==='NL'?'#FF4757':'white')
-                    : 'rgba(255,255,255,0.4)',
-                  cursor:'pointer', transition:'all 0.2s',
-                }}
-                onClick={() => setLeague(l.id)}>{l.label}</button>
-            ))}
-          </div>
+        <div style={{display:'flex', gap:12, marginBottom:20}}>
           <input className="mlb-input"
-            style={{flex:1, minWidth:200, padding:'8px 14px', fontSize:'0.83rem'}}
+            style={{flex:1, padding:'8px 14px', fontSize:'0.83rem'}}
             placeholder="🔍  Search predictions, players…"
             value={search} onChange={e => setSearch(e.target.value)}/>
         </div>
@@ -932,7 +957,7 @@ function App() {
             <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:12}}>
               <div style={{fontFamily:'Barlow Condensed', fontSize:'0.75rem', letterSpacing:'0.1em',
                 textTransform:'uppercase', color:'rgba(255,255,255,0.35)'}}>
-                {filtered.length} prediction{filtered.length !== 1 ? 's' : ''} found
+                {filtered.length} predictor{filtered.length !== 1 ? 's' : ''} found
               </div>
               <div style={{display:'flex', alignItems:'center', gap:6}}>
                 <div className="pulse-dot"/>
@@ -940,8 +965,9 @@ function App() {
                   fontFamily:'Barlow Condensed', letterSpacing:'0.05em'}}>Live</span>
               </div>
             </div>
-            {filtered.map(e => (
-              <PredictionCard key={e.id} entry={e} onEdit={handleEditClick} onDelete={handleDelete}/>
+            {filtered.map(g => (
+              <PredictionCard key={g.name} name={g.name} alEntry={g.alEntry} nlEntry={g.nlEntry}
+                onEdit={handleEditClick} onDelete={handleDelete}/>
             ))}
           </div>
         )}
