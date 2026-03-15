@@ -258,7 +258,7 @@ function TopTeamRecords({ entries }) {
         display:'flex', alignItems:'center', gap:8}}>
         🏟️ Top Team Records
       </div>
-      <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:12}}>
+      <div className="top-records-grid">
         <LeagueCol label="🔵 American League" accentColor="#4FC3F7" top3={alTop3}/>
         <LeagueCol label="🔴 National League" accentColor="#FF4757" top3={nlTop3}/>
       </div>
@@ -279,25 +279,17 @@ function StatGroup({ title, stats, entry }) {
         const vals = [1,2,3].map(r => entry[s.key + '_' + r]);
         if (!vals[0] && !vals[1] && !vals[2]) return null;
         return (
-          <div key={s.key} style={{
-            display:'grid', gridTemplateColumns:'120px 1fr 1fr 1fr',
-            alignItems:'center', gap:8,
-            padding:'7px 10px', marginBottom:4,
-            background:'rgba(0,45,114,0.15)', borderRadius:7,
-          }}>
-            <div style={{
-              fontSize:'0.64rem', fontFamily:'Barlow Condensed', letterSpacing:'0.1em',
-              textTransform:'uppercase', color:'rgba(255,255,255,0.8)',
-            }}>
-              {s.icon} {s.label}
+          <div key={s.key} className="stat-group-row">
+            <div className="stat-group-label">{s.icon} {s.label}</div>
+            <div className="stat-group-picks">
+              {vals.map((v, i) => (
+                <div key={i} style={{display:'flex', alignItems:'center', gap:4, fontSize:'0.85rem',
+                  opacity: v ? 1 : 0.15}}>
+                  <span style={{fontSize:'0.72rem', color: MEDAL_COLORS[i], flexShrink:0}}>{MEDALS[i]}</span>
+                  <span style={{overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap'}}>{v || '—'}</span>
+                </div>
+              ))}
             </div>
-            {vals.map((v, i) => (
-              <div key={i} style={{display:'flex', alignItems:'center', gap:4, fontSize:'0.85rem',
-                opacity: v ? 1 : 0.15}}>
-                <span style={{fontSize:'0.72rem', color: MEDAL_COLORS[i], flexShrink:0}}>{MEDALS[i]}</span>
-                <span style={{overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap'}}>{v || '—'}</span>
-              </div>
-            ))}
           </div>
         );
       })}
@@ -358,7 +350,7 @@ function PredictionCard({ name, alEntry, nlEntry, onEdit, onDelete }) {
       <div className="p-4 cursor-pointer select-none"
         onClick={() => setOpen(o => !o)}
         style={{display:'flex',alignItems:'center',justifyContent:'space-between'}}>
-        <div style={{display:'flex',alignItems:'center',gap:'14px'}}>
+        <div style={{display:'flex',alignItems:'center',gap:'14px',minWidth:0,flex:1}}>
           <div style={{
             width:42, height:42, borderRadius:'50%',
             background:'linear-gradient(135deg,#002D72 0%,#4FC3F7 50%,#D50032 100%)',
@@ -366,8 +358,8 @@ function PredictionCard({ name, alEntry, nlEntry, onEdit, onDelete }) {
             fontSize:'1.2rem', flexShrink:0,
             boxShadow:'0 0 14px rgba(79,195,247,0.25)',
           }}>⚾</div>
-          <div>
-            <div style={{fontFamily:'Oswald', fontSize:'1.1rem', fontWeight:600}}>{name}</div>
+          <div style={{minWidth:0}}>
+            <div className="card-name" style={{fontFamily:'Oswald', fontSize:'1.1rem', fontWeight:600}}>{name}</div>
             <div style={{display:'flex',alignItems:'center',gap:'8px',marginTop:2}}>
               {alEntry && <span className="league-badge-al" style={{fontSize:'0.6rem', padding:'2px 8px',
                 borderRadius:'20px', fontFamily:'Barlow Condensed', fontWeight:700,
@@ -425,30 +417,23 @@ function PredictionCard({ name, alEntry, nlEntry, onEdit, onDelete }) {
 function StatPickRow({ stat, picks, onChange, preferPitchers }) {
   const set = (rank, val) => onChange(stat.key + '_' + rank, val);
   return (
-    <div style={{
-      display:'grid',
-      gridTemplateColumns:'130px 1fr 1fr 1fr',
-      alignItems:'center', gap:10,
-      padding:'9px 0',
-      borderBottom:'1px solid rgba(30,45,85,0.4)',
-    }}>
-      <div style={{fontSize:'0.7rem', fontFamily:'Barlow Condensed', letterSpacing:'0.1em',
-        textTransform:'uppercase', color:'rgba(255,255,255,0.85)', lineHeight:1.3}}>
-        {stat.icon} {stat.label}
-      </div>
-      {[1,2,3].map(rank => (
-        <div key={rank} style={{display:'flex', alignItems:'center', gap:5}}>
-          <span style={{fontSize:'0.8rem', flexShrink:0, color: MEDAL_COLORS[rank-1]}}>{MEDALS[rank-1]}</span>
-          <div style={{flex:1}}>
-            <PlayerAutocomplete
-              value={picks[stat.key + '_' + rank]}
-              onChange={val => set(rank, val)}
-              placeholder="Player…"
-              preferPitchers={preferPitchers}
-            />
+    <div className="stat-pick-row">
+      <div className="stat-pick-label">{stat.icon} {stat.label}</div>
+      <div className="stat-pick-inputs">
+        {[1,2,3].map(rank => (
+          <div key={rank} style={{display:'flex', alignItems:'center', gap:5}}>
+            <span style={{fontSize:'0.8rem', flexShrink:0, color: MEDAL_COLORS[rank-1]}}>{MEDALS[rank-1]}</span>
+            <div style={{flex:1}}>
+              <PlayerAutocomplete
+                value={picks[stat.key + '_' + rank]}
+                onChange={val => set(rank, val)}
+                placeholder="Player…"
+                preferPitchers={preferPitchers}
+              />
+            </div>
           </div>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }
@@ -485,18 +470,16 @@ function LeaguePicksSection({ league, picks, onChange }) {
       </div>
 
       {/* Column header */}
-      <div style={{
-        display:'grid', gridTemplateColumns:'130px 1fr 1fr 1fr',
-        gap:10, paddingBottom:6, marginBottom:2,
-        borderBottom:`1px solid ${accentColor}20`,
-      }}>
-        <div/>
-        {MEDALS.map((m, i) => (
-          <div key={i} style={{fontSize:'0.65rem', fontFamily:'Barlow Condensed', letterSpacing:'0.12em',
-            textTransform:'uppercase', color: MEDAL_COLORS[i], textAlign:'center'}}>
-            {m} {i === 0 ? '1st' : i === 1 ? '2nd' : '3rd'} Place
-          </div>
-        ))}
+      <div className="stat-col-header" style={{borderBottom:`1px solid ${accentColor}20`}}>
+        <div className="stat-col-header-spacer"/>
+        <div className="stat-col-header-labels">
+          {MEDALS.map((m, i) => (
+            <div key={i} style={{fontSize:'0.65rem', fontFamily:'Barlow Condensed', letterSpacing:'0.12em',
+              textTransform:'uppercase', color: MEDAL_COLORS[i], textAlign:'center'}}>
+              {m} {i === 0 ? '1st' : i === 1 ? '2nd' : '3rd'} Place
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Batting */}
@@ -582,8 +565,8 @@ function PredictionForm({ initial, onSave, onCancel, mode }) {
   return (
     <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onCancel()}>
       <div className="modal-box" style={{width:'100%', maxWidth:900, margin:'0 16px'}}>
-        <div style={{
-          padding:'20px 28px 16px', borderBottom:'1px solid var(--mlb-border)',
+        <div className="modal-header" style={{
+          borderBottom:'1px solid var(--mlb-border)',
           background:'linear-gradient(135deg, rgba(0,45,114,0.5), rgba(10,26,61,0.9), rgba(213,0,50,0.3))',
           borderRadius:'16px 16px 0 0',
         }}>
@@ -600,7 +583,7 @@ function PredictionForm({ initial, onSave, onCancel, mode }) {
           </div>
         </div>
 
-        <div style={{padding:'20px 28px'}}>
+        <div className="modal-body">
           {/* Name */}
           <div style={{marginBottom:16}}>
             <label>Your Name *</label>

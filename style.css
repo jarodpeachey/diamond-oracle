@@ -404,8 +404,131 @@ input[type=number] { -moz-appearance: textfield; }
 .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .form-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
 
+/* ─── Stat Pick Row (form) ───────────────────────────────── */
+.stat-pick-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid rgba(30,45,85,0.4);
+}
+
+.stat-pick-label {
+  width: 130px;
+  flex-shrink: 0;
+  font-size: 0.7rem;
+  font-family: 'Barlow Condensed', sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.85);
+  line-height: 1.3;
+}
+
+.stat-pick-inputs {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+
+/* ─── Stat Group Row (card display) ─────────────────────── */
+.stat-group-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  margin-bottom: 4px;
+  background: rgba(0,45,114,0.15);
+  border-radius: 7px;
+}
+
+.stat-group-label {
+  width: 120px;
+  flex-shrink: 0;
+  font-size: 0.64rem;
+  font-family: 'Barlow Condensed', sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.8);
+}
+
+.stat-group-picks {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 6px;
+}
+
+/* ─── Top Records Grid ───────────────────────────────────── */
+.top-records-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* ─── Stat column header (form) ─────────────────────────── */
+.stat-col-header {
+  display: flex;
+  gap: 10px;
+  padding-bottom: 6px;
+  margin-bottom: 2px;
+}
+
+.stat-col-header-spacer {
+  width: 130px;
+  flex-shrink: 0;
+}
+
+.stat-col-header-labels {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+
+/* ─── Modal padding ──────────────────────────────────────── */
+.modal-header { padding: 20px 28px 16px; }
+.modal-body   { padding: 20px 28px; }
+
+/* ─── Mobile ─────────────────────────────────────────────── */
 @media (max-width: 640px) {
   .form-grid-2, .form-grid-3 { grid-template-columns: 1fr 1fr; }
+
+  .stat-pick-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .stat-pick-label { width: auto; }
+
+  .stat-col-header { display: none; }
+
+  .stat-group-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .stat-group-label { width: auto; }
+
+  .top-records-grid { grid-template-columns: 1fr; }
+
+  .modal-overlay { align-items: flex-end; }
+  .modal-box {
+    border-radius: 16px 16px 0 0 !important;
+    max-height: 95vh;
+    margin: 0 !important;
+  }
+  .modal-header { padding: 16px 16px 12px; }
+  .modal-body   { padding: 16px; }
+
+  /* Card header: prevent name overflow */
+  .card-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Tighter main padding */
+  main { padding-left: 12px !important; padding-right: 12px !important; }
+
+  /* Card edit/delete buttons: shrink text */
+  .card-actions .btn-secondary { padding: 5px 10px !important; font-size: 0.68rem !important; }
 }
 
 /* Stars rating display */
