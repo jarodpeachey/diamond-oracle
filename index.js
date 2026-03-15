@@ -29,21 +29,21 @@ CREATE TABLE mlb_predictions (
 
 // ─── Constants ────────────────────────────────────────────────────
 const BATTING_STATS = [
-  { key: 'hits',  label: 'Hits',         icon: '🥊' },
-  { key: 'hr',    label: 'Home Runs',    icon: '💣' },
-  { key: 'rbi',   label: 'RBI',          icon: '🏃' },
-  { key: 'avg',   label: 'Batting AVG',  icon: '📊' },
-  { key: 'sb',    label: 'Stolen Bases', icon: '⚡' },
+  { key: 'hits',  label: 'Hits',         short: 'H',   icon: '🥊' },
+  { key: 'hr',    label: 'Home Runs',    short: 'HR',  icon: '💣' },
+  { key: 'rbi',   label: 'RBI',          short: 'RBI', icon: '🏃' },
+  { key: 'avg',   label: 'Batting AVG',  short: 'AVG', icon: '📊' },
+  { key: 'sb',    label: 'Stolen Bases', short: 'SB',  icon: '⚡' },
 ];
 const PITCHING_STATS = [
-  { key: 'wins',  label: 'Wins',         icon: '🏆' },
-  { key: 'ks',    label: 'Strikeouts',   icon: '𝑲'  },
-  { key: 'era',   label: 'ERA',          icon: '🎯' },
+  { key: 'wins',  label: 'Wins',         short: 'W',   icon: '🏆' },
+  { key: 'ks',    label: 'Strikeouts',   short: 'K',   icon: '𝑲'  },
+  { key: 'era',   label: 'ERA',          short: 'ERA', icon: '🎯' },
 ];
 const AWARDS = [
-  { key: 'mvp',       label: 'MVP',              icon: '🥇' },
-  { key: 'cy_young',  label: 'Cy Young',         icon: '🏅' },
-  { key: 'roty',      label: 'Rookie of Year',   icon: '⭐' },
+  { key: 'mvp',       label: 'MVP',              short: 'MVP', icon: '🥇' },
+  { key: 'cy_young',  label: 'Cy Young',         short: 'CY',  icon: '🏅' },
+  { key: 'roty',      label: 'Rookie of Year',   short: 'ROY', icon: '⭐' },
 ];
 const ALL_PICK_FIELDS = [...BATTING_STATS, ...PITCHING_STATS, ...AWARDS];
 const MEDALS = ['🥇', '🥈', '🥉'];
@@ -79,6 +79,13 @@ function extractLeagueFields(entry) {
 
 const hasLeaguePicks = (picks) =>
   ALL_PICK_FIELDS.some(s => (picks[s.key + '_1'] || '').trim());
+
+function shortenName(name) {
+  if (!name) return name;
+  const parts = name.trim().split(/\s+/);
+  if (parts.length < 2) return name;
+  return parts[0][0] + '. ' + parts.slice(1).join(' ');
+}
 
 // ─── Autocomplete ──────────────────────────────────────────────────
 const PITCHER_POS = new Set(['P', 'SP', 'RP', 'TWP']);
@@ -280,13 +287,16 @@ function StatGroup({ title, stats, entry }) {
         if (!vals[0] && !vals[1] && !vals[2]) return null;
         return (
           <div key={s.key} className="stat-group-row">
-            <div className="stat-group-label">{s.icon} {s.label}</div>
+            <div className="stat-group-label">
+              {s.icon} <span className="label-full">{s.label}</span><span className="label-short">{s.short}</span>
+            </div>
             <div className="stat-group-picks">
               {vals.map((v, i) => (
                 <div key={i} style={{display:'flex', alignItems:'center', gap:4, fontSize:'0.85rem',
                   opacity: v ? 1 : 0.15}}>
                   <span style={{fontSize:'0.72rem', color: MEDAL_COLORS[i], flexShrink:0}}>{MEDALS[i]}</span>
-                  <span style={{overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap'}}>{v || '—'}</span>
+                  <span className="label-full" style={{overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap'}}>{v || '—'}</span>
+                  <span className="label-short" style={{overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap'}}>{v ? shortenName(v) : '—'}</span>
                 </div>
               ))}
             </div>
@@ -418,7 +428,9 @@ function StatPickRow({ stat, picks, onChange, preferPitchers }) {
   const set = (rank, val) => onChange(stat.key + '_' + rank, val);
   return (
     <div className="stat-pick-row">
-      <div className="stat-pick-label">{stat.icon} {stat.label}</div>
+      <div className="stat-pick-label">
+        {stat.icon} <span className="label-full">{stat.label}</span><span className="label-short">{stat.short}</span>
+      </div>
       <div className="stat-pick-inputs">
         {[1,2,3].map(rank => (
           <div key={rank} style={{display:'flex', alignItems:'center', gap:5}}>

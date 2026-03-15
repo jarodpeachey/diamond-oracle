@@ -490,8 +490,14 @@ input[type=number] { -moz-appearance: textfield; }
 .modal-header { padding: 20px 28px 16px; }
 .modal-body   { padding: 20px 28px; }
 
+/* ─── Stat label short/full toggle ──────────────────────── */
+.label-short { display: none; }
+
 /* ─── Mobile ─────────────────────────────────────────────── */
 @media (max-width: 640px) {
+  .label-full  { display: none; }
+  .label-short { display: inline; }
+
   .form-grid-2, .form-grid-3 { grid-template-columns: 1fr 1fr; }
 
   .stat-pick-row {
