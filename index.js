@@ -71,12 +71,6 @@ const EMPTY_FORM = {
   nl: { ...EMPTY_LEAGUE_FORM },
 };
 
-function extractLeagueFields(entry) {
-  if (!entry) return { ...EMPTY_LEAGUE_FORM };
-  const { id, created_at, predictor_name, league, ...fields } = entry;
-  return fields;
-}
-
 const hasLeaguePicks = (picks) =>
   ALL_PICK_FIELDS.some(s => (picks[s.key + '_1'] || '').trim());
 
@@ -308,7 +302,7 @@ function StatGroup({ title, stats, entry }) {
 }
 
 // ─── Prediction Card ───────────────────────────────────────────────
-function PredictionCard({ name, alEntry, nlEntry, onEdit, onDelete }) {
+function PredictionCard({ name, alEntry, nlEntry }) {
   const [open, setOpen] = useState(false);
   const [activeLeague, setActiveLeague] = useState(alEntry ? 'AL' : 'NL');
   const entry = activeLeague === 'AL' ? alEntry : nlEntry;
@@ -382,11 +376,6 @@ function PredictionCard({ name, alEntry, nlEntry, onEdit, onDelete }) {
           </div>
         </div>
         <div style={{display:'flex', alignItems:'center', gap:'8px'}}>
-          <button className="btn-secondary" style={{padding:'5px 14px', fontSize:'0.72rem'}}
-            onClick={e => { e.stopPropagation(); onEdit(alEntry || nlEntry); }}>✏ Edit</button>
-          <button className="btn-ghost"
-            style={{padding:'5px 10px', fontSize:'0.72rem', color:'rgba(255,80,80,0.7)'}}
-            onClick={e => { e.stopPropagation(); onDelete(alEntry?.id, nlEntry?.id); }}>✕</button>
           <svg className={`expand-arrow ${open ? 'open' : ''}`} width="18" height="18"
             viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth="2">
             <polyline points="6 9 12 15 18 9"/>
@@ -684,7 +673,6 @@ function App() {
   const [entries, setEntries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
-  const [editEntry, setEditEntry] = useState(null);
   const [toast, setToast] = useState(null);
   const [search, setSearch] = useState('');
   const [isDemo, setIsDemo] = useState(false);
@@ -827,72 +815,7 @@ function App() {
     showToast('AL & NL picks locked in! ⚾', 'success');
   };
 
-  const handleEditClick = (entry) => {
-    const name = entry.predictor_name;
-    const alEntry = entries.find(e => e.predictor_name === name && e.league === 'AL');
-    const nlEntry = entries.find(e => e.predictor_name === name && e.league === 'NL');
-    setEditEntry({
-      predictor_name: name,
-      alId: alEntry?.id || null,
-      nlId: nlEntry?.id || null,
-      al: extractLeagueFields(alEntry),
-      nl: extractLeagueFields(nlEntry),
-    });
-  };
 
-  const handleUpdate = async (form) => {
-    const alData = { predictor_name: form.predictor_name, league: 'AL', ...form.al };
-    const nlData = { predictor_name: form.predictor_name, league: 'NL', ...form.nl };
-    if (isDemo) {
-      setEntries(prev => {
-        const next = [...prev];
-        const upsert = (data, id, league) => {
-          const idx = next.findIndex(e => e.id === id);
-          if (idx >= 0) next[idx] = { ...data, id, created_at: next[idx].created_at };
-          else next.unshift({ ...data, id: Date.now() + '_' + league.toLowerCase(), created_at: new Date().toISOString() });
-        };
-        upsert(alData, form.alId, 'AL');
-        upsert(nlData, form.nlId, 'NL');
-        return next;
-      });
-      setEditEntry(null);
-      showToast('Picks updated! ✓', 'success');
-      return;
-    }
-    if (form.alId) {
-      const { error } = await supabase.from('mlb_predictions').update(alData).eq('id', form.alId);
-      if (error) throw error;
-    } else {
-      const { error } = await supabase.from('mlb_predictions').insert([alData]);
-      if (error) throw error;
-    }
-    if (form.nlId) {
-      const { error } = await supabase.from('mlb_predictions').update(nlData).eq('id', form.nlId);
-      if (error) throw error;
-    } else {
-      const { error } = await supabase.from('mlb_predictions').insert([nlData]);
-      if (error) throw error;
-    }
-    await loadEntries();
-    setEditEntry(null);
-    showToast('Picks updated! ✓', 'success');
-  };
-
-  const handleDelete = async (alId, nlId) => {
-    if (!confirm('Remove this prediction?')) return;
-    const ids = [alId, nlId].filter(Boolean);
-    if (isDemo) {
-      setEntries(prev => prev.filter(e => !ids.includes(e.id)));
-      showToast('Prediction removed', 'success');
-      return;
-    }
-    for (const id of ids) {
-      const { error } = await supabase.from('mlb_predictions').delete().eq('id', id);
-      if (error) { showToast(error.message, 'error'); return; }
-    }
-    setEntries(prev => prev.filter(e => !ids.includes(e.id)));
-    showToast('Prediction removed', 'success');
-  };
 
   return (
     <div style={{minHeight:'100vh'}}>
@@ -961,8 +884,7 @@ function App() {
               </div>
             </div>
             {filtered.map(g => (
-              <PredictionCard key={g.name} name={g.name} alEntry={g.alEntry} nlEntry={g.nlEntry}
-                onEdit={handleEditClick} onDelete={handleDelete}/>
+              <PredictionCard key={g.name} name={g.name} alEntry={g.alEntry} nlEntry={g.nlEntry}/>
             ))}
           </div>
         )}
@@ -970,9 +892,6 @@ function App() {
 
       {showForm && (
         <PredictionForm mode="create" onSave={handleCreate} onCancel={() => setShowForm(false)}/>
-      )}
-      {editEntry && (
-        <PredictionForm mode="edit" initial={editEntry} onSave={handleUpdate} onCancel={() => setEditEntry(null)}/>
       )}
 
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)}/>}
